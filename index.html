@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Team de la Loose</title>
+<meta name="claude:search" content="Jeu d'arcade humoristique en français et en pixel art : trois super-héros ringards, reliés par des élastiques, protègent les merguez du barbecue municipal. On les lance comme au lance-pierre pour entourer pigeons, trottinettes et crabes, puis on crie ASSEMBLE pour tout attraper. Quatre manches, un rival trop bien coiffé et une une de journal à la fin. Se joue au doigt, à la souris ou au clavier.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#43124f">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--encre:#2a0d3a;--papier:#fff7e6;--violet:#43124f;--violet2:#7b2a82;--rose:#e0508f;--rose3:#a92a6c;--cyan:#37a3ea;--cyan2:#86d6ff;--or:#ffd52e;--feu:#ff9a1f;--rouge:#ec4310;--gris:#8c7a94;--titre:Bangers,Impact,'Arial Black',sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:#43124f;color:var(--encre);font:600 16px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+[hidden]{display:none!important}
+#jeu{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#c.tire{cursor:grabbing}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:12px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+h1,h2,h3{font-family:var(--titre);font-weight:400;line-height:1.08;letter-spacing:.02em;margin:0;text-wrap:balance}
+
+/* Bandeau du haut */
+#hud{position:absolute;inset:0 0 auto;height:56px;display:flex;align-items:center;gap:6px 18px;padding:0 10px 0 14px;color:#fff;background:var(--violet);border-bottom:4px solid var(--rose);white-space:nowrap}
+#hud b{font:400 26px/1 var(--titre);letter-spacing:.03em;font-variant-numeric:tabular-nums}
+#hud>span{display:flex;align-items:center;gap:6px}
+#hud canvas{width:40px;height:20px;image-rendering:pixelated}
+#manche{font-size:15px;opacity:.95}
+#score{margin-right:auto;color:var(--or)}
+#merg.perd{animation:perd .5s}
+#merg.gagne{animation:gagne .35s}
+#hud button{flex:none;width:44px;height:44px;padding:0;background:var(--violet2);display:grid;place-items:center}
+#hud button svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#son .muet,#son.coupe .onde{display:none}#son.coupe .muet{display:block}
+#hud button+button{margin-left:-12px}
+
+/* Bande de commande */
+#commande{position:absolute;background:var(--violet);display:flex;pointer-events:none}
+.portrait #commande{inset:auto 0 0;height:100px;align-items:center;justify-content:center;border-top:4px solid var(--rose)}
+.paysage #commande{right:0;bottom:0;width:168px;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px 12px 16px;border-left:4px solid var(--rose)}
+#assemble{pointer-events:auto;position:relative;overflow:hidden;flex:none;padding:4px 8px;border:3px solid #fff;border-radius:18px;background:var(--gris);color:#fff;font:400 24px/1.05 var(--titre);letter-spacing:.03em;box-shadow:0 5px 0 #1d0729;touch-action:none;isolation:isolate}
+.portrait #assemble{width:min(340px,calc(100vw - 32px));height:72px;font-size:34px}
+.paysage #assemble{width:144px;height:96px}
+.paysage.haut #assemble{height:120px;font-size:28px}
+#assemble i{position:absolute;inset:0;z-index:-1;transform-origin:0 50%;transform:scaleX(0);background:#a78fb2}
+#assemble span{display:inline-block;max-width:none}
+#assemble small{display:block;font:800 13px/1.2 Nunito,system-ui,sans-serif;letter-spacing:0;margin-top:3px}
+#assemble.actif{background:var(--feu);color:var(--encre)}
+#assemble.actif i{background:var(--or)}
+#assemble.mega{background:var(--or);border-color:var(--rouge)}
+#assemble.pousse{transform:translateY(4px);box-shadow:0 1px 0 #1d0729}
+#assemble.pulse{animation:pulse .7s infinite alternate}
+#assemble.non{animation:non .25s}
+#trio{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;align-self:stretch;color:#fff;text-align:center;font:800 14px/1.15 Nunito,system-ui,sans-serif}
+#trio canvas{display:block;margin:0 auto 2px;width:64px;height:64px;image-rendering:pixelated;background:#5d2069;border-radius:12px}
+#trio.grand canvas{width:128px;height:128px}
+#trio.seul>div:not(.vu){display:none}
+#trio span{display:block;overflow-wrap:anywhere}
+#passer{position:absolute;right:12px;background:var(--papier);border:3px solid var(--encre);padding:0 18px;font:400 19px/1 var(--titre);letter-spacing:.03em}
+
+/* Écrans */
+#panneau{position:absolute;inset:0;display:grid;place-items:center;padding:10px;background:#2a0d3ab8}
+#carte{background:var(--papier);border:4px solid var(--encre);outline:5px solid #fff;border-radius:22px;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;animation:entre .3s cubic-bezier(.2,1.5,.5,1)}
+.corps{overflow:hidden auto;min-height:0;padding:14px 18px 6px;overscroll-behavior:contain}
+.pied{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;align-items:center;padding:8px 18px 16px}
+#carte p{margin:8px 0}
+.b{background:#ecd9f0;font:400 21px/1 var(--titre);letter-spacing:.03em;padding:0 20px;min-height:52px}
+#go.b,.b.fort{background:var(--rouge);background:linear-gradient(#ffd52e,#ff9a1f);border:3px solid var(--encre);box-shadow:0 4px 0 var(--encre);font-size:26px;padding:0 30px}
+.b:active,#go.b:active{transform:translateY(3px);box-shadow:none}
+.menu .corps{padding:0 0 4px}
+.menu .t{padding:0 18px}
+#affiche{display:block;width:100%;height:clamp(200px,36vh,310px)}
+.consignes{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center;font-size:15px;font-weight:800;line-height:1.2}
+.consignes canvas{display:block;margin:0 auto 4px;width:100%;max-width:108px;aspect-ratio:3/2;image-rendering:pixelated;background:#e9d3a6;border-radius:12px}
+#record{font-weight:800;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px}
+#noms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding-bottom:12px}
+#noms label{font-size:14px}
+#noms input{display:block;width:100%;min-height:44px;border:2px solid var(--violet2);border-radius:10px;background:#fff;padding:0 10px;font-size:16px;user-select:text;-webkit-user-select:text}
+#noms button{background:#ecd9f0;align-self:end;padding:4px 10px;font-size:14px}
+.bonus h2,.pause h2{font-size:32px;color:var(--rose3);text-align:center}
+.bonus p,.pause p{text-align:center;text-wrap:balance}
+.choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px 18px 18px}
+.choix button{background:#fff;border:4px solid var(--violet2);border-radius:18px;padding:12px 10px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:15px;line-height:1.25;overflow-wrap:break-word}
+.choix button:hover{background:#ffeaf4;border-color:var(--rose)}
+.choix canvas{width:72px;height:48px;image-rendering:pixelated}
+.choix strong{font:400 22px/1.05 var(--titre);letter-spacing:.02em}
+.gazette #carte{animation-delay:.45s;animation-fill-mode:backwards}
+.fin .corps{text-align:center;padding-top:8px}
+.fin header{border-bottom:3px double var(--encre);font:400 25px/1.2 var(--titre);letter-spacing:.04em;padding-bottom:4px;margin-bottom:8px}
+.fin h2{font-size:clamp(25px,6.4vw,34px)}
+.fin #affiche{height:clamp(130px,27vh,230px);margin:8px 0;background:#d9c7a2}
+.fin .chapeau{font-style:italic}
+.fin .total{font:400 40px/1 var(--titre);color:var(--rose3);margin:6px 0 0!important;font-variant-numeric:tabular-nums}
+.fin .rang{font:400 22px/1.1 var(--titre);margin:2px 0!important}
+.fin dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 20px;margin:8px 0;font-size:14px;text-align:left}
+.fin dl div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #2a0d3a33}
+.fin dt{overflow-wrap:break-word}.fin dd{margin:0;font-weight:800}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media(max-width:599px){#hud #manche{display:none}#hud{gap:6px 14px;padding:0 6px 0 10px}#hud b{font-size:24px}#hud button+button{margin-left:-8px}}
+@media(min-width:600px) and (min-height:760px){#affiche{height:42vh}}
+@media(min-width:900px) and (min-height:481px){#carte{width:min(860px,100%)}.pause #carte,.bonus #carte{width:min(620px,100%)}
+ .deux{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center}
+ #affiche{height:min(500px,62vh)}.fin .deux{gap:0 24px}.fin #affiche{height:300px}.menu .t{padding:14px 22px 0 14px}.menu #carte{width:min(960px,100%)}}
+@media(max-height:480px){
+ #hud{height:48px}#panneau{padding:8px}#carte{width:min(780px,100%)}
+ .deux{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center}
+ .menu .t{padding:10px 18px 0 6px}#affiche{height:clamp(180px,calc(100vh - 96px),320px)}.menu .consignes canvas{max-width:66px}.menu .consignes{font-size:14px}
+ #carte p{margin:4px 0;line-height:1.3}.pied{padding:4px 18px 10px}.b,#go.b{min-height:46px}
+ .bonus h2,.pause h2{font-size:26px}.bonus .corps{padding-top:8px}.choix{padding-bottom:12px}.choix button{min-height:120px;padding:6px 10px;gap:3px}
+ .fin .deux{gap:0 18px}.fin header{font-size:20px;margin-bottom:4px;padding:0}.fin h2{font-size:22px}.fin #affiche{height:min(150px,38vh);margin:4px 0}.fin .total{font-size:32px}.fin .rang{font-size:19px}.fin dl{gap:0 14px;margin:4px 0}
+}
+@keyframes pulse{to{transform:scale(1.06)}}
+@keyframes non{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes perd{20%,60%{transform:translateX(-5px);color:#ff93bd}40%,80%{transform:translateX(5px);color:#ff93bd}}
+@keyframes gagne{40%{transform:scale(1.25);color:#ffd52e}}
+@keyframes entre{from{transform:translateY(30px) scale(.94);opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}#assemble.pulse{outline:4px solid #fff;outline-offset:3px}}
+</style>
+</head>
+<body>
+<div id="jeu" class="portrait">
+ <canvas id="c" tabindex="0" aria-label="La place du village. Touches 1, 2, 3 pour choisir un héros, gauche et droite pour viser, Entrée maintenue pour lancer, Espace pour crier ASSEMBLE."></canvas>
+ <div id="hud" hidden>
+  <span id="merg" role="img" aria-label="Merguez"><canvas width="16" height="8"></canvas><b>10</b></span>
+  <span id="manche"></span>
+  <b id="temps">32</b>
+  <b id="score">0</b>
+  <button id="son" aria-label="Couper le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="#fff"/><path class="onde" d="M16.5 9q2 3 0 6M19.5 6.5q4 5.5 0 11"/><path class="muet" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+  <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+ </div>
+ <div id="commande" hidden>
+  <div id="trio" aria-hidden="true"></div>
+  <button id="assemble"><i></i><span>ASSEMBLE !</span><small></small></button>
+ </div>
+ <button id="passer" hidden>Passer</button>
+ <div id="panneau"><div id="carte"></div></div>
+ <div id="live" aria-live="polite"></div>
+</div>
+<script src="sprites.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
